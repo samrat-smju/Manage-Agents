@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "BusinessConfig": {
+      "title": "BusinessConfig",
+      "description": "THIZ business configuration and global automation controls.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "facebookPageName": { "type": "string" },
+        "facebookPageId": { "type": "string" },
+        "facebookStatus": { "type": "string", "enum": ["CONNECTED", "DISCONNECTED", "TOKEN_EXPIRED", "PERMISSION_REQUIRED", "RECONNECTING"] },
+        "dhakaDeliveryCharge": { "type": "number" },
+        "outsideDhakaDeliveryCharge": { "type": "number" },
+        "emergencyStop": { "type": "boolean" },
+        "autoReplyEnabled": { "type": "boolean" },
+        "darkMode": { "type": "boolean" },
+        "activeProvider": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "businessName", "facebookPageName", "facebookPageId", "facebookStatus", "dhakaDeliveryCharge", "outsideDhakaDeliveryCharge", "emergencyStop", "autoReplyEnabled", "darkMode", "activeProvider", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product catalog and inventory record for THIZ.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sku": { "type": "string" },
+        "barcode": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "sellingPrice": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "availableQty": { "type": "integer" },
+        "soldQty": { "type": "integer" },
+        "reservedQty": { "type": "integer" },
+        "status": { "type": "string", "enum": ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK", "SOLD_OUT", "RESERVED", "DISCONTINUED"] },
+        "keywords": { "type": "string" },
+        "deliveryInfo": { "type": "string" },
+        "imageUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sku", "barcode", "name", "category", "description", "sellingPrice", "costPrice", "discountPrice", "availableQty", "soldQty", "reservedQty", "status", "keywords", "deliveryInfo", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Audit log of inventory adjustments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "delta": { "type": "integer" },
+        "reason": { "type": "string" },
+        "previousQty": { "type": "integer" },
+        "newQty": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "delta", "reason", "previousQty", "newQty", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order record with fulfillment and payment tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "unitPrice": { "type": "number" },
+        "discount": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "status": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderNumber", "customerId", "customerName", "phone", "address", "productId", "productName", "quantity", "unitPrice", "discount", "deliveryCharge", "totalAmount", "paymentMethod", "paymentStatus", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM customer profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "messengerId": { "type": "string" },
+        "address": { "type": "string" },
+        "totalOrders": { "type": "integer" },
+        "totalSpent": { "type": "number" },
+        "preferredCategory": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "messengerId", "address", "totalOrders", "totalSpent", "preferredCategory", "notes", "status", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Customer Messenger conversation thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerId": { "type": "string" },
+        "platform": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "unreadCount": { "type": "integer" },
+        "humanTakeover": { "type": "boolean" },
+        "escalated": { "type": "boolean" },
+        "resolved": { "type": "boolean" },
+        "intent": { "type": "string" },
+        "matchedProductId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "customerId", "platform", "lastMessage", "unreadCount", "humanTakeover", "escalated", "resolved", "intent", "matchedProductId", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Single message inside a customer conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["CUSTOMER", "AI", "OWNER"] },
+        "text": { "type": "string" },
+        "matchedProductId": { "type": "string" },
+        "suggestedReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sender", "text", "createdAt"]
+    },
+    "AiAgentRecord": {
+      "title": "AiAgentRecord",
+      "description": "Hierarchical THIZ AI workforce agent state and instructions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "level": { "type": "integer" },
+        "department": { "type": "string" },
+        "role": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "STOPPED", "WORKING"] },
+        "currentTask": { "type": "string" },
+        "completedCount": { "type": "integer" },
+        "failedCount": { "type": "integer" },
+        "assignedProvider": { "type": "string" },
+        "instructions": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "level", "department", "role", "status", "currentTask", "completedCount", "failedCount", "assignedProvider", "instructions", "createdAt", "updatedAt"]
+    },
+    "AgentLog": {
+      "title": "AgentLog",
+      "description": "Execution and inter-agent communication log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "agentId": { "type": "string" },
+        "agentName": { "type": "string" },
+        "department": { "type": "string" },
+        "command": { "type": "string" },
+        "summary": { "type": "string" },
+        "status": { "type": "string" },
+        "providerUsed": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "agentId", "agentName", "department", "command", "summary", "status", "providerUsed", "durationMs", "createdAt"]
+    },
+    "ApprovalItem": {
+      "title": "ApprovalItem",
+      "description": "Pending owner approval request from an AI agent.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "actionType": { "type": "string" },
+        "responsibleAgent": { "type": "string" },
+        "reason": { "type": "string" },
+        "previewText": { "type": "string" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "targetId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "actionType", "responsibleAgent", "reason", "previewText", "riskLevel", "status", "targetId", "createdAt", "updatedAt"]
+    },
+    "MarketingCampaign": {
+      "title": "MarketingCampaign",
+      "description": "Marketing creative, caption, and Facebook publishing record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "title": { "type": "string" },
+        "campaignType": { "type": "string" },
+        "caption": { "type": "string" },
+        "promptUsed": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "SCHEDULED", "PUBLISHED", "REJECTED"] },
+        "scheduledFor": { "type": "string" },
+        "localImagePath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "title", "campaignType", "caption", "promptUsed", "status", "scheduledFor", "createdAt", "updatedAt"]
+    },
+    "AutomationWorkflow": {
+      "title": "AutomationWorkflow",
+      "description": "Scheduled or event-triggered autonomous workflow.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "triggerRule": { "type": "string" },
+        "scheduleLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "lastRunStatus": { "type": "string" },
+        "runCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "triggerRule", "scheduleLabel", "active", "lastRunStatus", "runCount", "createdAt", "updatedAt"]
+    },
+    "KnowledgeEntry": {
+      "title": "KnowledgeEntry",
+      "description": "THIZ Knowledge Base entry and versioned agent training instruction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "content": { "type": "string" },
+        "source": { "type": "string" },
+        "instructionType": { "type": "string", "enum": ["PERMANENT", "ONE_TIME", "FACT", "POLICY"] },
+        "version": { "type": "integer" },
+        "targetAgentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "content", "source", "instructionType", "version", "targetAgentId", "createdAt", "updatedAt"]
+    },
+    "BusinessReport": {
+      "title": "BusinessReport",
+      "description": "CEO daily business report or research analysis report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reportType": { "type": "string", "enum": ["DAILY_CEO", "TREND_RESEARCH", "FORECAST"] },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "verifiedFacts": { "type": "string" },
+        "aiPredictions": { "type": "string" },
+        "priorities": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reportType", "title", "summary", "verifiedFacts", "aiPredictions", "priorities", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/businessConfig/{configId}": {
+      "schema": { "$ref": "#/entities/BusinessConfig" },
+      "description": "Owner business settings and global stop state."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Product catalog and inventory items."
+    },
+    "/users/{userId}/stockMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Inventory movement audit logs."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "CRM customer records."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Facebook Messenger customer conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Messages within a customer conversation."
+    },
+    "/users/{userId}/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AiAgentRecord" },
+      "description": "AI workforce agent status, stats, and instructions."
+    },
+    "/users/{userId}/agentLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AgentLog" },
+      "description": "Agent task execution and coordination logs."
+    },
+    "/users/{userId}/approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/ApprovalItem" },
+      "description": "Human approval queue items."
+    },
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/MarketingCampaign" },
+      "description": "Marketing studio assets and Facebook campaigns."
+    },
+    "/users/{userId}/automations/{automationId}": {
+      "schema": { "$ref": "#/entities/AutomationWorkflow" },
+      "description": "Scheduled and conditional automation workflows."
+    },
+    "/users/{userId}/knowledge/{entryId}": {
+      "schema": { "$ref": "#/entities/KnowledgeEntry" },
+      "description": "Business knowledge base and agent training entries."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/BusinessReport" },
+      "description": "Generated CEO and research reports."
+    }
+  }
+}

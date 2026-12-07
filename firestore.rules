@@ -1,0 +1,436 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTs(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidBusinessConfig(data, userId) {
+      return data.userId == userId &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 80 &&
+             data.facebookPageName is string && data.facebookPageName.size() <= 100 &&
+             data.facebookPageId is string && data.facebookPageId.size() <= 100 &&
+             data.facebookStatus in ['CONNECTED', 'DISCONNECTED', 'TOKEN_EXPIRED', 'PERMISSION_REQUIRED', 'RECONNECTING'] &&
+             data.dhakaDeliveryCharge is number && data.dhakaDeliveryCharge >= 0 && data.dhakaDeliveryCharge <= 100000 &&
+             data.outsideDhakaDeliveryCharge is number && data.outsideDhakaDeliveryCharge >= 0 && data.outsideDhakaDeliveryCharge <= 100000 &&
+             data.emergencyStop is bool &&
+             data.autoReplyEnabled is bool &&
+             data.darkMode is bool &&
+             data.activeProvider is string && data.activeProvider.size() <= 80;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.userId == userId &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 &&
+             data.barcode is string && data.barcode.size() <= 64 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.sellingPrice is number && data.sellingPrice >= 0 &&
+             data.costPrice is number && data.costPrice >= 0 &&
+             data.discountPrice is number && data.discountPrice >= 0 &&
+             data.availableQty is int && data.availableQty >= 0 &&
+             data.soldQty is int && data.soldQty >= 0 &&
+             data.reservedQty is int && data.reservedQty >= 0 &&
+             data.status in ['IN_STOCK', 'LOW_STOCK', 'OUT_OF_STOCK', 'SOLD_OUT', 'RESERVED', 'DISCONTINUED'] &&
+             data.keywords is string && data.keywords.size() <= 500 &&
+             data.deliveryInfo is string && data.deliveryInfo.size() <= 500 &&
+             (!('imageUri' in data) || (data.imageUri is string && data.imageUri.size() <= 1000));
+    }
+
+    function isValidStockMovement(data, userId) {
+      return data.userId == userId &&
+             data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160 &&
+             data.delta is int &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 240 &&
+             data.previousQty is int && data.previousQty >= 0 &&
+             data.newQty is int && data.newQty >= 0;
+    }
+
+    function isValidOrder(data, userId) {
+      return data.userId == userId &&
+             data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 64 &&
+             data.customerId is string && data.customerId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 40 &&
+             data.address is string && data.address.size() <= 500 &&
+             data.productId is string && data.productId.size() <= 128 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160 &&
+             data.quantity is int && data.quantity >= 1 &&
+             data.unitPrice is number && data.unitPrice >= 0 &&
+             data.discount is number && data.discount >= 0 &&
+             data.deliveryCharge is number && data.deliveryCharge >= 0 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.paymentMethod is string && data.paymentMethod.size() <= 60 &&
+             data.paymentStatus is string && data.paymentStatus.size() <= 40 &&
+             data.status in ['NEW_ORDER', 'AWAITING_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED'] &&
+             data.notes is string && data.notes.size() <= 1000;
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 40 &&
+             data.messengerId is string && data.messengerId.size() <= 128 &&
+             data.address is string && data.address.size() <= 500 &&
+             data.totalOrders is int && data.totalOrders >= 0 &&
+             data.totalSpent is number && data.totalSpent >= 0 &&
+             data.preferredCategory is string && data.preferredCategory.size() <= 80 &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.status in ['NEW', 'RETURNING', 'VIP', 'FLAGGED'];
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId == userId &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             data.customerId is string && data.customerId.size() <= 128 &&
+             data.platform is string && data.platform.size() <= 40 &&
+             data.lastMessage is string && data.lastMessage.size() <= 1000 &&
+             data.unreadCount is int && data.unreadCount >= 0 &&
+             data.humanTakeover is bool &&
+             data.escalated is bool &&
+             data.resolved is bool &&
+             data.intent is string && data.intent.size() <= 80 &&
+             data.matchedProductId is string && data.matchedProductId.size() <= 128;
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId == userId &&
+             data.sender in ['CUSTOMER', 'AI', 'OWNER'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             (!('matchedProductId' in data) || (data.matchedProductId is string && data.matchedProductId.size() <= 128)) &&
+             (!('suggestedReply' in data) || (data.suggestedReply is string && data.suggestedReply.size() <= 4000));
+    }
+
+    function isValidAgent(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.level is int && data.level >= 1 && data.level <= 4 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+             data.role is string && data.role.size() <= 500 &&
+             data.status in ['ACTIVE', 'PAUSED', 'STOPPED', 'WORKING'] &&
+             data.currentTask is string && data.currentTask.size() <= 500 &&
+             data.completedCount is int && data.completedCount >= 0 &&
+             data.failedCount is int && data.failedCount >= 0 &&
+             data.assignedProvider is string && data.assignedProvider.size() <= 80 &&
+             data.instructions is string && data.instructions.size() <= 4000;
+    }
+
+    function isValidAgentLog(data, userId) {
+      return data.userId == userId &&
+             data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 128 &&
+             data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 100 &&
+             data.department is string && data.department.size() <= 80 &&
+             data.command is string && data.command.size() <= 1000 &&
+             data.summary is string && data.summary.size() <= 4000 &&
+             data.status in ['COMPLETED', 'FAILED', 'PENDING_APPROVAL', 'IN_PROGRESS'] &&
+             data.providerUsed is string && data.providerUsed.size() <= 80 &&
+             data.durationMs is int && data.durationMs >= 0;
+    }
+
+    function isValidApproval(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.actionType is string && data.actionType.size() >= 1 && data.actionType.size() <= 80 &&
+             data.responsibleAgent is string && data.responsibleAgent.size() >= 1 && data.responsibleAgent.size() <= 100 &&
+             data.reason is string && data.reason.size() <= 1000 &&
+             data.previewText is string && data.previewText.size() <= 4000 &&
+             data.riskLevel in ['LOW', 'MEDIUM', 'HIGH'] &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.targetId is string && data.targetId.size() <= 128;
+    }
+
+    function isValidCampaign(data, userId) {
+      return data.userId == userId &&
+             data.productId is string && data.productId.size() <= 128 &&
+             data.productName is string && data.productName.size() <= 160 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.campaignType is string && data.campaignType.size() <= 80 &&
+             data.caption is string && data.caption.size() <= 4000 &&
+             data.promptUsed is string && data.promptUsed.size() <= 2000 &&
+             data.status in ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'SCHEDULED', 'PUBLISHED', 'REJECTED'] &&
+             data.scheduledFor is string && data.scheduledFor.size() <= 80 &&
+             (!('localImagePath' in data) || (data.localImagePath is string && data.localImagePath.size() <= 1000));
+    }
+
+    function isValidAutomation(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.triggerRule is string && data.triggerRule.size() >= 1 && data.triggerRule.size() <= 500 &&
+             data.scheduleLabel is string && data.scheduleLabel.size() <= 80 &&
+             data.active is bool &&
+             data.lastRunStatus is string && data.lastRunStatus.size() <= 200 &&
+             data.runCount is int && data.runCount >= 0;
+    }
+
+    function isValidKnowledge(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 8000 &&
+             data.source is string && data.source.size() <= 160 &&
+             data.instructionType in ['PERMANENT', 'ONE_TIME', 'FACT', 'POLICY'] &&
+             data.version is int && data.version >= 1 &&
+             data.targetAgentId is string && data.targetAgentId.size() <= 128;
+    }
+
+    function isValidReport(data, userId) {
+      return data.userId == userId &&
+             data.reportType in ['DAILY_CEO', 'TREND_RESEARCH', 'FORECAST'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.summary is string && data.summary.size() <= 8000 &&
+             data.verifiedFacts is string && data.verifiedFacts.size() <= 8000 &&
+             data.aiPredictions is string && data.aiPredictions.size() <= 8000 &&
+             data.priorities is string && data.priorities.size() <= 4000;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /businessConfig/{configId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow create: if isOwner(userId) && isValidId(configId) &&
+                         incoming().keys().hasAll(['userId', 'businessName', 'facebookPageName', 'facebookPageId', 'facebookStatus', 'dhakaDeliveryCharge', 'outsideDhakaDeliveryCharge', 'emergencyStop', 'autoReplyEnabled', 'darkMode', 'activeProvider', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'businessName', 'facebookPageName', 'facebookPageId', 'facebookStatus', 'dhakaDeliveryCharge', 'outsideDhakaDeliveryCharge', 'emergencyStop', 'autoReplyEnabled', 'darkMode', 'activeProvider', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidBusinessConfig(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(configId) &&
+                         isValidBusinessConfig(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'facebookPageName', 'facebookPageId', 'facebookStatus', 'dhakaDeliveryCharge', 'outsideDhakaDeliveryCharge', 'emergencyStop', 'autoReplyEnabled', 'darkMode', 'activeProvider', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+
+      match /products/{productId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(productId);
+        allow create: if isOwner(userId) && isValidId(productId) &&
+                         incoming().keys().hasAll(['userId', 'sku', 'barcode', 'name', 'category', 'description', 'sellingPrice', 'costPrice', 'discountPrice', 'availableQty', 'soldQty', 'reservedQty', 'status', 'keywords', 'deliveryInfo', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sku', 'barcode', 'name', 'category', 'description', 'sellingPrice', 'costPrice', 'discountPrice', 'availableQty', 'soldQty', 'reservedQty', 'status', 'keywords', 'deliveryInfo', 'imageUri', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidProduct(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(productId) &&
+                         isValidProduct(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'barcode', 'name', 'category', 'description', 'sellingPrice', 'costPrice', 'discountPrice', 'availableQty', 'soldQty', 'reservedQty', 'status', 'keywords', 'deliveryInfo', 'imageUri', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(productId);
+      }
+
+      match /stockMovements/{movementId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(movementId);
+        allow create: if isOwner(userId) && isValidId(movementId) &&
+                         incoming().keys().hasAll(['userId', 'productId', 'productName', 'delta', 'reason', 'previousQty', 'newQty', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'productId', 'productName', 'delta', 'reason', 'previousQty', 'newQty', 'createdAt']) &&
+                         isValidTs(incoming().createdAt) &&
+                         isValidStockMovement(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(movementId);
+      }
+
+      match /orders/{orderId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow create: if isOwner(userId) && isValidId(orderId) &&
+                         incoming().keys().hasAll(['userId', 'orderNumber', 'customerId', 'customerName', 'phone', 'address', 'productId', 'productName', 'quantity', 'unitPrice', 'discount', 'deliveryCharge', 'totalAmount', 'paymentMethod', 'paymentStatus', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'orderNumber', 'customerId', 'customerName', 'phone', 'address', 'productId', 'productName', 'quantity', 'unitPrice', 'discount', 'deliveryCharge', 'totalAmount', 'paymentMethod', 'paymentStatus', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidOrder(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(orderId) &&
+                         isValidOrder(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'phone', 'address', 'quantity', 'unitPrice', 'discount', 'deliveryCharge', 'totalAmount', 'paymentMethod', 'paymentStatus', 'status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+
+      match /customers/{customerId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow create: if isOwner(userId) && isValidId(customerId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'phone', 'messengerId', 'address', 'totalOrders', 'totalSpent', 'preferredCategory', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'phone', 'messengerId', 'address', 'totalOrders', 'totalSpent', 'preferredCategory', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidCustomer(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(customerId) &&
+                         isValidCustomer(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'messengerId', 'address', 'totalOrders', 'totalSpent', 'preferredCategory', 'notes', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(customerId);
+      }
+
+      match /conversations/{conversationId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow create: if isOwner(userId) && isValidId(conversationId) &&
+                         incoming().keys().hasAll(['userId', 'customerName', 'customerId', 'platform', 'lastMessage', 'unreadCount', 'humanTakeover', 'escalated', 'resolved', 'intent', 'matchedProductId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'customerName', 'customerId', 'platform', 'lastMessage', 'unreadCount', 'humanTakeover', 'escalated', 'resolved', 'intent', 'matchedProductId', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidConversation(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(conversationId) &&
+                         isValidConversation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'unreadCount', 'humanTakeover', 'escalated', 'resolved', 'intent', 'matchedProductId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        match /messages/{messageId} {
+          allow list: if isOwner(userId);
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow create: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId) &&
+                           incoming().keys().hasAll(['userId', 'sender', 'text', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'sender', 'text', 'matchedProductId', 'suggestedReply', 'createdAt']) &&
+                           isValidTs(incoming().createdAt) &&
+                           isValidMessage(incoming(), userId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      match /agents/{agentId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(agentId);
+        allow create: if isOwner(userId) && isValidId(agentId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'level', 'department', 'role', 'status', 'currentTask', 'completedCount', 'failedCount', 'assignedProvider', 'instructions', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'level', 'department', 'role', 'status', 'currentTask', 'completedCount', 'failedCount', 'assignedProvider', 'instructions', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidAgent(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(agentId) &&
+                         isValidAgent(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentTask', 'completedCount', 'failedCount', 'assignedProvider', 'instructions', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(agentId);
+      }
+
+      match /agentLogs/{logId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'agentId', 'agentName', 'department', 'command', 'summary', 'status', 'providerUsed', 'durationMs', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'agentId', 'agentName', 'department', 'command', 'summary', 'status', 'providerUsed', 'durationMs', 'createdAt']) &&
+                         isValidTs(incoming().createdAt) &&
+                         isValidAgentLog(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /approvals/{approvalId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(approvalId);
+        allow create: if isOwner(userId) && isValidId(approvalId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'actionType', 'responsibleAgent', 'reason', 'previewText', 'riskLevel', 'status', 'targetId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'actionType', 'responsibleAgent', 'reason', 'previewText', 'riskLevel', 'status', 'targetId', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidApproval(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(approvalId) &&
+                         isValidApproval(incoming(), userId) &&
+                         existing().status == 'PENDING' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['previewText', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(approvalId);
+      }
+
+      match /campaigns/{campaignId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(campaignId);
+        allow create: if isOwner(userId) && isValidId(campaignId) &&
+                         incoming().keys().hasAll(['userId', 'productId', 'productName', 'title', 'campaignType', 'caption', 'promptUsed', 'status', 'scheduledFor', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'productId', 'productName', 'title', 'campaignType', 'caption', 'promptUsed', 'status', 'scheduledFor', 'localImagePath', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidCampaign(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(campaignId) &&
+                         isValidCampaign(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'campaignType', 'caption', 'promptUsed', 'status', 'scheduledFor', 'localImagePath', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(campaignId);
+      }
+
+      match /automations/{automationId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(automationId);
+        allow create: if isOwner(userId) && isValidId(automationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'triggerRule', 'scheduleLabel', 'active', 'lastRunStatus', 'runCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'triggerRule', 'scheduleLabel', 'active', 'lastRunStatus', 'runCount', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidAutomation(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(automationId) &&
+                         isValidAutomation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'triggerRule', 'scheduleLabel', 'active', 'lastRunStatus', 'runCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(automationId);
+      }
+
+      match /knowledge/{entryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'content', 'source', 'instructionType', 'version', 'targetAgentId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'content', 'source', 'instructionType', 'version', 'targetAgentId', 'createdAt', 'updatedAt']) &&
+                         isValidTs(incoming().createdAt) && isValidTs(incoming().updatedAt) &&
+                         isValidKnowledge(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+                         isValidKnowledge(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'instructionType', 'version', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /reports/{reportId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow create: if isOwner(userId) && isValidId(reportId) &&
+                         incoming().keys().hasAll(['userId', 'reportType', 'title', 'summary', 'verifiedFacts', 'aiPredictions', 'priorities', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'reportType', 'title', 'summary', 'verifiedFacts', 'aiPredictions', 'priorities', 'createdAt']) &&
+                         isValidTs(incoming().createdAt) &&
+                         isValidReport(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+    }
+  }
+}

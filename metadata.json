@@ -1,0 +1,6 @@
+{
+  "name": "THIZ",
+  "description": "Autonomous multi-agent AI business management system for THIZ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
